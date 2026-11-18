@@ -117,7 +117,7 @@ Then, the tablet server looks at the memtable and the subsequent SSTables to fin
 
 ### Locality Groups
 
-This allows the user to group multiple columns together into one locality group. Each locality group has its own SSTable; the reason for this is mainly that we don't want the access patterns of one column to affect another.
+This allows the user to group multiple column families together into one locality group. Each locality group has its own SSTable; the reason for this is mainly that we don't want the access patterns of one column to affect another.
 
 If we take a quick look at our example, we have **auth**, which is something that will be frequently used by the customer, and we also have **history**, which is something that is rarely used by the user.
 
@@ -137,4 +137,20 @@ Here, we can turn on compression for order history, as most of the orders store 
 
 ### Bloom Filters
 
-Bloom filters are among the most used probabilistic data structures in the field of databases. Here, Bigtable allows us to have Bloom filters per locality group. To find a value for a given key, we might have to go through every SSTable. If we use a Bloom filter, it tells us if the key is present, if the key might be present in the SSTable, or if it's definitely not present in this SSTable.
+Bloom filters are a probabilistic data structure that's widely used in databases. Here, the data for a row can be spread across the memtable and several SSTables. The memtable is in memory, so checking it is cheap, but checking each SSTable means a disk read, and going through every one of them to find a value for a given row/column pair would be really expensive.
+
+Instead, if we use a Bloom filter, it tells us whether the row/column pair might be present in an SSTable, or whether it's definitely not present in that SSTable. Bloom filters save us a lot of disk reads, but they cost us some memory.
+
+Bigtable lets us turn Bloom filters on or off for each locality group.
+
+## Summary
+
+Going back to where we started: how does one system handle such a wide variety of workloads? Bigtable gives us knobs that we can tune to fit our workloads.
+
+We have locality groups, where we can group similar column families together. We can use different compression for different locality groups. And we can turn Bloom filters on or off for each of them. In our e-commerce example, auth stays in memory with no compression, and history gets compressed and stays on disk... same table, but tuned in two completely different ways.
+
+To get all this, Bigtable makes a lot of tradeoffs. One important one is that transactions are limited to a single row. A write to one row is atomic, but if we want to update two rows together, Bigtable won't help us there.
+
+We also don't have secondary indexes. We only have one index, and that's the row key. So we can either look up a row key or scan a range of row keys, and that's it. This makes choosing the row key really important. Since rows are sorted, if we use something like a timestamp as the row key, all the new writes go to the same tablet server, and that server becomes a hotspot.
+
+Even with these tradeoffs, a lot of systems today are built on ideas from Bigtable. HBase is basically an open-source Bigtable, and the memtable → SSTable → compaction flow is what LevelDB, RocksDB and TidesDB use too.
