@@ -2,8 +2,6 @@
 title: "Bigtable: A System That Fits It All"
 date: 2026-11-09
 draft: false
-build:
-  list: never
 categories:
   - Databases
 tags: ["learn", "distributed", "databases", "papers"]
