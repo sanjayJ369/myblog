@@ -18,6 +18,6 @@
 <text x="272" y="166" text-anchor="middle" fill="var(--svg-text-secondary)" font-size="13">neuron</text>
 <line x1="318" y1="148" x2="412" y2="148" stroke="var(--svg-text-primary)" stroke-width="1.5" marker-end="url(#nn-arrow)"/>
 <rect x="416" y="122" width="128" height="52" rx="4" fill="var(--svg-bg-light)" stroke="var(--svg-text-primary)" stroke-width="1.5"/>
-<text x="480" y="145" text-anchor="middle" fill="var(--svg-text-primary)">z = 9</text>
+<text x="480" y="145" text-anchor="middle" fill="var(--svg-text-primary)">z = ?</text>
 <text x="480" y="164" text-anchor="middle" fill="var(--svg-text-secondary)" font-size="13">prediction</text>
 </svg>

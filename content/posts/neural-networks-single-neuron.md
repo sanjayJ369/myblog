@@ -1,5 +1,5 @@
 ---
-title: "Neural Networks: Training a Single Neuron by Hand"
+title: "Neural Networks 101: One Neuron (Part 1)"
 date: 2026-11-29
 draft: true
 math: true
@@ -31,13 +31,13 @@ At $x = 1$: $18 + 6 = 24$.
 **Example 2:** $y = (2x - 5)^3$ at $x = 3$
 
 $$
-\frac{dy}{dx} = 3(2x - 5)^2 \times 2 = 6(4x^2 + 25 - 20x)
+\frac{dy}{dx} = 3(2x - 5)^2 \times 2
 $$
 
-At $x = 3$:
+At $x = 3$, the inside is $u = 2x - 5 = 1$, so:
 
 $$
-6\left(4(3)^2 + 25 - 60\right) = 6(36 + 25 - 60) = 6(61 - 60) = 6
+\frac{dy}{dx} = 3(1)^2 \times 2 = 6
 $$
 
 ### Partial Derivatives
@@ -72,6 +72,25 @@ $$
 A \times B = \begin{bmatrix} 5 + 14 & 6 + 16 \\\\ 15 + 28 & 18 + 32 \end{bmatrix} = \begin{bmatrix} 19 & 22 \\\\ 43 & 50 \end{bmatrix}
 $$
 
+The same thing in NumPy:
+
+```python
+# matrix multiplication in numpy
+import numpy as np
+
+A = np.array([[1, 2],
+              [3, 4]])
+B = np.array([[5, 6],
+              [7, 8]])
+
+print(A @ B)  # @ means matrix multiply
+# [[19 22]
+#  [43 50]]
+
+print(A.shape)
+# (2, 2)
+```
+
 ### A Single Neuron
 
 A single neuron has 4 main parts:
@@ -92,7 +111,7 @@ Assume we need to predict a student's marks based on the hours they studied and 
 **Output ($z$):** the neuron's prediction. We multiply each input with its weight, add them up, and add the bias:
 
 $$
-z = x_1 w_1 + x_2 w_2 + \dots + b
+z = w_1 x_1 + w_2 x_2 + \dots + b
 $$
 
 Mapping this to our example:
@@ -103,7 +122,7 @@ Mapping this to our example:
 - $w_2$ = how much hours slept affects the score
 - $b$ = baseline score the student will get if they didn't study and didn't sleep
 
-{{< svg "2026-11-29-neural-networks/neuron.svg" "A single neuron with two inputs, their weights and a bias" >}}
+{{< svg "2026-11-29-neural-networks/neuron.svg" "A single neuron with two inputs, their weights and a bias. What will z be?" >}}
 
 ### Making a Prediction
 
@@ -116,7 +135,7 @@ $$
 Now let's predict what the student will score if they slept for an hour and studied for two, i.e. $x_1 = 2$ and $x_2 = 1$:
 
 $$
-z = x_1 w_1 + x_2 w_2 + b = (2)(3) + (1)(2) + 1 = 6 + 2 + 1 = 9
+z = w_1 x_1 + w_2 x_2 + b = (3)(2) + (2)(1) + 1 = 6 + 2 + 1 = 9
 $$
 
 Now say the student actually scored **12**, and our prediction was **9**. Here 12 is the **target** value ($t$) and 9 is the **predicted** value ($z$).
@@ -134,6 +153,8 @@ $$
 $$
 
 The loss gives us a single number which we try to make small.
+
+**Why square the error?** If we used the error directly, there would be no proper minimum to aim for: an error of $+3$ and an error of $-3$ are equally bad, but $-3$ looks "smaller". Squaring makes every value positive, so $0$ becomes the true minimum. You can think of the loss function as a penalty: $0$ means we did perfectly, and large values mean we did really badly.
 
 ### How Do We Tune the Values?
 
@@ -191,11 +212,11 @@ If we compute the output and the loss at several points:
 
 Here, if we assume all the other values are constant for the given $x_1$ and $x_2$, then when $w_1$ is 4.5 the output is 12, which is equal to our target, and the loss is zero.
 
-If we plot these points we get a U-shaped curve: the loss curve. The lowest point is the best, as we want minimum loss. The $-12$ we computed tells us how steep the curve tilts at $w_1 = 3$, i.e. the slope.
+If we plot these points we get a U-shaped curve: the loss curve. The lowest point is the best, as we want minimum loss. The $-12$ we computed tells us how steep the curve tilts at $w_1 = 3$, i.e. the slope. Drag along the curve below to check the slope at any point.
 
-{{< svg "2026-11-29-neural-networks/loss-curve.svg" "Loss against w₁. The slope at w₁ = 3 is −12, and the minimum is at w₁ = 4.5" >}}
+{{< loss-curve >}}
 
-We know we need to increase the value, but by how much? What if we add the slope value (12) itself to the weight? Then our weight would be $12 + 3 = 15$, and from the graph above we can see it would overshoot and increase the loss.
+We know we need to increase the value, but by how much? What if we add the slope value (12) itself to the weight? Then our weight would be $12 + 3 = 15$, and as the graph shows (press **jump**), it overshoots and the loss goes from 9 up to 441.
 
 The slope only tells us how steep the curve is at our current position. Our goal is to reach the minimum of the loss. Notice that the curve flattens out near the minimum, so the slope gets smaller and smaller as we approach it, and is steep when we're far away. That's exactly what we want: big steps when we're far from the minimum and smaller, careful steps when we're close.
 
@@ -222,8 +243,6 @@ The slope is now way less.
 $$
 w_1 \leftarrow 4.2 - (0.1)(-2.4) = 4.2 + 0.24 = 4.44
 $$
-
-This is how we tune the values of all the weights. We compute each one's partial derivative, then nudge it based on the slope and the learning rate. We repeat this with all training examples, many times, until the loss stops decreasing. The weights and biases we end up with are the ones that make reasonable predictions.
 
 #### Q2. Don't we have infinite combinations?
 
@@ -254,7 +273,13 @@ $$
 \text{error} = z - t = 9 - 12 = -3 \qquad \text{loss} = (\text{error})^2 = (-3)^2 = 9
 $$
 
-With $L = (z - t)^2$, the partial derivatives are:
+Where do the general formulas come from? The chain rule from the start of the post: $L$ depends on $z$, and $z$ depends on $w_1$, so
+
+$$
+\frac{\partial L}{\partial w_1} = \frac{\partial L}{\partial z} \cdot \frac{\partial z}{\partial w_1} = 2(z - t) \cdot x_1
+$$
+
+In the same way $\frac{\partial z}{\partial w_2} = x_2$ and $\frac{\partial z}{\partial b} = 1$. So the partial derivatives are:
 
 **Tuning weight 1**
 
@@ -300,6 +325,59 @@ $$
 
 Our loss went from **9 → 0.36**.
 
+This is how we tune all the weights and biases: we compute each one's partial derivative, nudge it against its slope scaled by the learning rate, and repeat this over all the training examples, many times, until the loss stops decreasing. This whole process is called **gradient descent**. "Gradient" is the collection of all the slopes, and "descent" is walking downhill on the loss.
+
 ### Program to Do the Same Thing
 
-<!-- TODO: the notes end at this heading; add the program here. -->
+```python
+import numpy as np
+
+# taking our student example
+# the student studied for 2hr and slept for 1hr and scored 12
+facts = np.array([2.0, 1.0])
+target = 12
+weights = np.array([3.0, 2.0])
+bias = 1
+learning_rate = 0.1
+
+startw = weights.copy()
+startb = bias
+for i in range(5):  # tuning the weights and bias 5 times
+    # predict value based on facts
+    prediction = facts @ weights + bias
+
+    # calculate error
+    error = prediction - target
+
+    # calculate loss
+    loss = error * error
+
+    # calculate slopes (the below is from our calculations)
+    dw1 = 2 * (prediction - target) * facts[0]
+    dw2 = 2 * (prediction - target) * facts[1]
+    db = 2 * (prediction - target)
+
+    # update weights and bias
+    weights[0] = weights[0] - learning_rate * dw1
+    weights[1] = weights[1] - learning_rate * dw2
+    bias = bias - learning_rate * db
+
+    print(i, prediction, loss, weights, bias)
+
+print("start:", startw, startb)
+print("end:  ", weights, bias)
+```
+
+Output:
+
+```text
+0 9.0 9.0 [4.2 2.6] 1.6
+1 12.6 0.3599999999999996 [3.96 2.48] 1.4800000000000002
+2 11.88 0.014399999999999812 [4.008 2.504] 1.504
+3 12.024 0.0005759999999999584 [3.9984 2.4992] 1.4992
+4 11.9952 2.3039999999994924e-05 [4.00032 2.50016] 1.50016
+start: [3. 2.] 1
+end:   [4.00032 2.50016] 1.50016
+```
+
+The first two rows are exactly what we worked out by hand: a prediction of 9 with loss 9, then 12.6 with loss 0.36. After five steps the prediction is 11.9952 and the loss is almost zero.
