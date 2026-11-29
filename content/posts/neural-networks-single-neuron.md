@@ -390,3 +390,23 @@ end:   [4.00032 2.50016] 1.50016
 ```
 
 The first two rows are exactly what we worked out by hand: a prediction of 9 with loss 9, then 12.6 with loss 0.36. After five steps the prediction is 11.9952 and the loss is almost zero.
+
+### Something interesting
+
+There were infinitely many combinations of weights and bias that predict 12, yet our program landed on $(4, 2.5, 1.5)$, and it lands there every time we run it. Why that one?
+
+In 3D, every combination of $(w_1, w_2, b)$ that predicts exactly 12 sits on a flat plane: $2w_1 + w_2 + b = 12$. Both $(4, 2.5, 1.5)$ and $(3, 2, 4)$ are on it.
+
+At every step we subtract learning rate × slope from each value. And every slope has the same form: one number, $2(z - t)$, times that value's input:
+
+$$
+\text{slopes} = 2(z - t) \times (x_1, x_2, 1) = 2(z - t) \times (2, 1, 1)
+$$
+
+The number $2(z - t)$ changes every step, but $(2, 1, 1)$, the student's facts, never does. So every step moves in the same direction, and the path is a straight line. Check: end − start $= (4, 2.5, 1.5) - (3, 2, 1) = (1, 0.5, 0.5)$, which is exactly $\frac{1}{2} \times (2, 1, 1)$.
+
+That straight line hits the plane at one particular point, so where we start decides where we land. Start from $(0, 0, 0)$ instead and you land at $(4, 2, 2)$, another perfect answer.
+
+{{< descent-3d >}}
+
+This only happens because we have one neuron and one student. With more students, each one pushes in a different direction, the path bends, and the extra data rules out most of the "perfect" answers. That's Part 2.
