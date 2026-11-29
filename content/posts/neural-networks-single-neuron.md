@@ -154,7 +154,16 @@ $$
 
 The loss gives us a single number which we try to make small.
 
-**Why square the error?** If we used the error directly, there would be no proper minimum to aim for: an error of $+3$ and an error of $-3$ are equally bad, but $-3$ looks "smaller". Squaring makes every value positive, so $0$ becomes the true minimum. You can think of the loss function as a penalty: $0$ means we did perfectly, and large values mean we did really badly.
+#### Why square the error?
+
+Why not just use the error, $z - t$, as the loss? Two problems:
+
+1. **Errors cancel out when we add them.** If one prediction is 3 too low (error $-3$) and another is 3 too high (error $+3$), adding them gives $0$. That looks perfect, even though both were wrong.
+2. **There's no proper minimum.** If $\text{loss} = z - t$, we could "minimise" it by predicting $-1{,}000{,}000$. The number keeps getting smaller forever.
+
+Squaring fixes both. Every error becomes positive, so nothing cancels: $(-3)^2 + (3)^2 = 18$. And the smallest possible value is $0$, reached exactly when the prediction equals the target.
+
+We can think of the loss as a penalty: $0$ means we did perfectly, and larger values mean we did worse. Squaring also makes big mistakes cost much more than small ones: being off by 1 costs 1, but being off by 10 costs 100.
 
 ### How Do We Tune the Values?
 
