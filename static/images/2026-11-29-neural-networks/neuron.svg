@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 280" font-family="Newsreader, Georgia, serif" font-size="15" role="img" aria-label="A single neuron: inputs x1=2 and x2=1 with weights 3 and 2, bias 1, producing prediction z">
+<defs><marker id="nn-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--svg-text-primary)"/></marker></defs>
+<circle cx="80" cy="85" r="34" fill="var(--svg-bg-subtle)" stroke="var(--svg-text-primary)" stroke-width="1.5"/>
+<text x="80" y="90" text-anchor="middle" fill="var(--svg-text-primary)">x₁ = 2</text>
+<text x="80" y="140" text-anchor="middle" fill="var(--svg-text-secondary)" font-size="13">hours studied</text>
+<circle cx="80" cy="205" r="34" fill="var(--svg-bg-subtle)" stroke="var(--svg-text-primary)" stroke-width="1.5"/>
+<text x="80" y="210" text-anchor="middle" fill="var(--svg-text-primary)">x₂ = 1</text>
+<text x="80" y="260" text-anchor="middle" fill="var(--svg-text-secondary)" font-size="13">hours slept</text>
+<line x1="113" y1="93" x2="232" y2="135" stroke="var(--svg-text-primary)" stroke-width="1.5" marker-end="url(#nn-arrow)"/>
+<text x="168" y="100" text-anchor="middle" fill="var(--svg-accent-1)">w₁ = 3</text>
+<line x1="113" y1="197" x2="232" y2="160" stroke="var(--svg-text-primary)" stroke-width="1.5" marker-end="url(#nn-arrow)"/>
+<text x="168" y="205" text-anchor="middle" fill="var(--svg-accent-1)">w₂ = 2</text>
+<rect x="240" y="12" width="64" height="32" rx="4" fill="var(--svg-bg-light)" stroke="var(--svg-text-primary)" stroke-width="1.5"/>
+<text x="272" y="33" text-anchor="middle" fill="var(--svg-accent-2)">b = 1</text>
+<line x1="272" y1="44" x2="272" y2="100" stroke="var(--svg-text-primary)" stroke-width="1.5" marker-end="url(#nn-arrow)"/>
+<circle cx="272" cy="148" r="46" fill="var(--svg-bg-subtle)" stroke="var(--svg-text-primary)" stroke-width="1.5"/>
+<text x="272" y="146" text-anchor="middle" fill="var(--svg-text-primary)">Σ wᵢxᵢ + b</text>
+<text x="272" y="166" text-anchor="middle" fill="var(--svg-text-secondary)" font-size="13">neuron</text>
+<line x1="318" y1="148" x2="412" y2="148" stroke="var(--svg-text-primary)" stroke-width="1.5" marker-end="url(#nn-arrow)"/>
+<rect x="416" y="122" width="128" height="52" rx="4" fill="var(--svg-bg-light)" stroke="var(--svg-text-primary)" stroke-width="1.5"/>
+<text x="480" y="145" text-anchor="middle" fill="var(--svg-text-primary)">z = 9</text>
+<text x="480" y="164" text-anchor="middle" fill="var(--svg-text-secondary)" font-size="13">prediction</text>
+</svg>
