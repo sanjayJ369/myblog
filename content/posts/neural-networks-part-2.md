@@ -217,3 +217,5 @@ dw = 2 \times [-36, -28] / 4 = [-18, -14] \qquad db = 2 \times \text{mean}([-3, 
 $$
 
 These are the first-step values the program uses: $w_1 = 3 + 0.05 \times 18 = 3.9$, $w_2 = 2 + 0.05 \times 14 = 2.7$ and $b = 1 + 0.05 \times 7 = 1.35$, which is the first line of the output.
+
+So far our neuron predicts a number. What if we want a yes/no answer, like pass or fail? That needs an activation function: Part 3.
