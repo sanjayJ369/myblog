@@ -111,6 +111,8 @@ If we do the same for the other values, we get the gradients $(-18, -9, -6)$, an
 
 In Part 1 we observed that in each step we were moving towards the plane. Now with 2 students, we have a line towards which our values move. What if we add a 3rd student? We might get a single point that the weights move towards. And if we add a 4th student, there is no perfect point for the values to move towards.
 
+The path also stops being a straight line. Each student pulls along their own facts, and the step is the average of the pulls, so the direction is a blend that keeps changing as the errors shrink.
+
 {{< students-3d >}}
 
 ### The Code
