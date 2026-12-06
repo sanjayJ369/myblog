@@ -51,7 +51,7 @@ Now say we want to calculate how wrong we are by taking an average. The average 
 
 Now that we know how wrong we are, next we must find how to tune the weights: how do we change them, and by how much? This is given by the partial derivative, i.e. the slope.
 
-We get the average of the slopes as well. What we are essentially doing here is checking how changing $w_1$ affects the prediction for each student, then we take the average, just like we did for the loss. Then, with the values we got, we update the weights and bias.
+We get the average of the slopes as well. What we are essentially doing here is checking how changing $w_1$ affects the loss for each student, then we take the average, just like we did for the loss. Then, with the values we got, we update the weights and bias.
 
 Let's take students A and B ($x_1$ = hours studied, $x_2$ = hours slept) with $(w_1, w_2, b) = (3, 2, 1)$:
 
