@@ -84,13 +84,13 @@
       </div>
     </div>
     <div class="st-charts">
-      <div><span class="cap">average loss (MSE) by step</span><div class="st-ch"><svg data-c="0" role="img" aria-label="MSE against step"></svg></div></div>
-      <div><span class="cap">average error by step</span><div class="st-ch"><svg data-c="1" role="img" aria-label="Average error against step"></svg></div></div>
+      <div><span class="cap">MSE by step · log scale</span><div class="st-ch"><svg data-c="0" role="img" aria-label="MSE against step"></svg></div></div>
+      <div><span class="cap">average error by step · log scale</span><div class="st-ch"><svg data-c="1" role="img" aria-label="Average error against step"></svg></div></div>
     </div>
     <div class="st-charts three">
-      <div><span class="cap">loss against w₁</span><div class="st-ch"><svg data-p0="0" role="img" aria-label="Loss against w₁ with the descent steps as dots"></svg></div></div>
-      <div><span class="cap">loss against w₂</span><div class="st-ch"><svg data-p0="1" role="img" aria-label="Loss against w₂ with the descent steps as dots"></svg></div></div>
-      <div><span class="cap">loss against b</span><div class="st-ch"><svg data-p0="2" role="img" aria-label="Loss against b with the descent steps as dots"></svg></div></div>
+      <div><span class="cap">loss vs w₁ · <span data-now="0"></span></span><div class="st-ch"><svg data-p0="0" role="img" aria-label="Loss against w₁ with the descent steps as dots"></svg></div></div>
+      <div><span class="cap">loss vs w₂ · <span data-now="1"></span></span><div class="st-ch"><svg data-p0="1" role="img" aria-label="Loss against w₂ with the descent steps as dots"></svg></div></div>
+      <div><span class="cap">loss vs b · <span data-now="2"></span></span><div class="st-ch"><svg data-p0="2" role="img" aria-label="Loss against b with the descent steps as dots"></svg></div></div>
     </div>
     <p class="st-chnote"></p>
   </div>
@@ -198,78 +198,80 @@
     if (n === path.length - 1 && n > 0 && !blown) dot(path[n], W, H, 5, mark, ink);
   }
 
-  /* ---------- charts: axes are fixed per run (computed once in axes()), only the dots and lines grow ---------- */
-  const NS = "http://www.w3.org/2000/svg";
+  /* ---------- charts ----------
+     Everything that is drawn behind the dots (axes, scales, the curves in the bottom row) is computed once per run
+     in axes() and never changes while the run plays; only the dots appear. The top row uses a log step axis: the
+     loss drops fast in the first few steps, then creeps for hundreds more, and a linear axis would hide the start. */
   const sizeOf = sv => [sv.clientWidth, sv.clientHeight];
+  const tf = v => { const a = Math.abs(v), r = a >= 100 ? Math.round(v) : a >= 10 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100; return String(Object.is(r, -0) ? 0 : r).replace("-", "−"); };
   function axes() {
-    const ms = path.map(mse), me = path.map(p => S().reduce((a, s) => a + err(s, p), 0) / nStud);
+    const ms = path.map(mse), me = path.map(p => S().reduce((a, s) => a + err(s, p), 0) / nStud), last = path.length - 1;
+    const K = Math.max(1, last), idx = [];
+    for (let i = 0; i <= last; i = i < 15 ? i + 1 : Math.ceil(i * 1.09)) idx.push(i);
+    if (idx[idx.length - 1] !== last) idx.push(last);
+    const fin = v => isFinite(v) && Math.abs(v) < 1e6;
     const range = (vals, zero) => {
-      let lo = Infinity, hi = -Infinity;
-      vals.forEach(v => { if (isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } });
+      let lo = Math.min(...vals.filter(fin)), hi = Math.max(...vals.filter(fin));
       if (zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
-      lo = Math.max(lo, -40); hi = Math.min(hi, 40);
-      if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
-      return [lo, hi];
+      const pad = (hi - lo) * 0.08 || 1; return [lo - (lo < 0 ? pad : 0), hi + pad];
     };
-    const end = path[path.length - 1], param = [0, 1, 2].map(k => {
-      const vals = path.map(p => p[k]).filter(v => Math.abs(v) < 60);
-      let lo = Math.min(...vals), hi = Math.max(...vals);
-      if (!blown) {                                                      // include where that one weight's curve bottoms out at the end
-        const a = S().reduce((s, st) => { const x = [st.x[0], st.x[1], 1][k]; return s + x * x; }, 0);
-        const vmin = end[k] - grad(end)[k] / (2 * a / nStud); lo = Math.min(lo, vmin); hi = Math.max(hi, vmin);
-      }
-      const pad = Math.max(0.6, (hi - lo) * 0.25); lo -= pad; hi += pad;
-      const top = Math.min(Math.max(...ms.filter(isFinite)) * 1.1 || 1, Math.max(40, ms[0] * 1.1));
-      return { lo, hi, top: Math.max(top, 1e-3) };
+    const anchor = blown ? path[0] : path[last];                         // the fixed curve: other two weights at their final values
+    const param = [0, 1, 2].map(k => {
+      const curve = v => { const q = anchor.slice(); q[k] = v; return mse(q); };
+      const xs = path.map(p => p[k]).filter(v => Math.abs(v) < 60);
+      let lo = Math.min(...xs, anchor[k]), hi = Math.max(...xs, anchor[k]);
+      const pad = Math.max(0.3, (hi - lo) * 0.15); lo -= pad; hi += pad;
+      const top = Math.max(...xs.map(curve), 1e-3) * 1.12;
+      return { lo, hi, top, curve };
     });
-    return { ms, me, mseR: range(ms, true), errR: range(me, true), param };
+    return { ms, me, K, last, idx, mseR: range(ms, true), errR: range(me, true), param };
   }
+  function dotsHTML(pts, cur, mark, paper, ink) {
+    let pl = ""; pts.forEach((q, i) => (pl += (i ? "L" : "M") + q[0].toFixed(1) + "," + q[1].toFixed(1)));
+    let h = pts.length > 1 ? `<path d="${pl}" fill="none" stroke="${mark}" stroke-width="1.2" stroke-opacity=".55"/>` : "";
+    pts.forEach((q, i) => {
+      const isCur = i === pts.length - 1 && cur;
+      h += `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${isCur ? 6 : 4}" fill="${mark}" stroke="${isCur ? ink : paper}" stroke-width="${isCur ? 2 : 1.2}"/>`;
+    });
+    return h;
+  }
+  function frame(W, H, P, ink) { return `<path d="M${P.l},${P.t}V${H - P.b}H${W - P.r}" fill="none" stroke="${ink}" stroke-width="1.5"/>`; }
   function stepChart(sv, series, R, n) {
     const [W, H] = sizeOf(sv); if (!W) return;
-    const P = { l: 46, r: 8, t: 8, b: 22 }, N = Math.max(1, path.length - 1), [lo, hi] = R;
-    const sx = i => P.l + i / N * (W - P.l - P.r), sy = v => P.t + (hi - Math.max(lo, Math.min(hi, v))) / (hi - lo) * (H - P.t - P.b);
-    const ink = col("--ink"), rule = col("--rule"), mark = col("--mark");
-    let h = `<line x1="${P.l}" x2="${W - P.r}" y1="${sy(0)}" y2="${sy(0)}" stroke="${rule}" stroke-dasharray="3 3"/>`;
-    h += `<path d="M${P.l},${P.t}V${H - P.b}H${W - P.r}" fill="none" stroke="${ink}" stroke-width="1.5"/>`;
-    [hi, (hi + lo) / 2, lo].forEach(v => (h += `<text x="${P.l - 6}" y="${sy(v) + 4}" text-anchor="end">${f(v)}</text>`));
-    h += `<text x="${P.l}" y="${H - 4}">0</text><text x="${W - P.r}" y="${H - 4}" text-anchor="end">step ${N}</text>`;
-    let d = ""; for (let i = 0; i <= Math.min(n, series.length - 1); i++) d += (i ? "L" : "M") + sx(i).toFixed(1) + "," + sy(series[i]).toFixed(1);
-    h += `<path d="${d}" fill="none" stroke="${mark}" stroke-width="2"/>`;
-    const k = Math.min(n, series.length - 1); h += `<circle cx="${sx(k)}" cy="${sy(series[k])}" r="3.5" fill="${mark}"/>`;
-    sv.innerHTML = h;
+    const P = { l: 46, r: 10, t: 10, b: 22 }, K = AX.K, [lo, hi] = R;
+    const sx = i => P.l + Math.log1p(i) / Math.log1p(K) * (W - P.l - P.r), sy = v => P.t + (hi - v) / (hi - lo) * (H - P.t - P.b);
+    const ink = col("--ink"), rule = col("--rule"), mark = col("--mark"), paper = col("--paper");
+    let h = `<line x1="${P.l}" x2="${W - P.r}" y1="${sy(0)}" y2="${sy(0)}" stroke="${rule}" stroke-dasharray="3 3"/>` + frame(W, H, P, ink);
+    [hi, (hi + lo) / 2, lo].forEach(v => (h += `<text x="${P.l - 6}" y="${sy(v) + 4}" text-anchor="end">${tf(v)}</text>`));
+    const ticks = [0, 1, 10, 100, 1000, 10000].filter(t => Math.log1p(t) < Math.log1p(K) * 0.78); ticks.push(K);
+    ticks.forEach((t, j) => (h += `<line x1="${sx(t)}" x2="${sx(t)}" y1="${H - P.b}" y2="${H - P.b + 4}" stroke="${ink}"/><text x="${sx(t)}" y="${H - 4}" text-anchor="${j === ticks.length - 1 ? "end" : "middle"}">${t}</text>`));
+    const pts = AX.idx.filter(i => i <= n).map(i => [sx(i), sy(series[i])]);
+    sv.innerHTML = h + dotsHTML(pts, true, mark, paper, ink);
   }
   function paramChart(sv, k, A, n) {
     const [W, H] = sizeOf(sv); if (!W) return;
-    const P = { l: 46, r: 10, t: 10, b: 24 }, { lo, hi, top } = A, cur = path[Math.min(n, path.length - 1)], gk = grad(cur)[k];
-    const slice = v => { const q = cur.slice(); q[k] = v; return mse(q); };
-    const sx = v => P.l + (v - lo) / (hi - lo) * (W - P.l - P.r), sy = v => P.t + (1 - Math.min(v, top) / top) * (H - P.t - P.b);
-    const ink = col("--ink"), mark = col("--mark"), soft = col("--ink-soft");
-    let h = `<path d="M${P.l},${P.t}V${H - P.b}H${W - P.r}" fill="none" stroke="${ink}" stroke-width="1.5"/>`;
-    [top, top / 2, 0].forEach(v => (h += `<text x="${P.l - 6}" y="${sy(v) + 4}" text-anchor="end">${f(v)}</text>`));
-    [lo, (lo + hi) / 2, hi].forEach((v, i) => (h += `<text x="${sx(v)}" y="${H - 6}" text-anchor="${["start", "middle", "end"][i]}">${f(v)}</text>`));
-    let d = ""; for (let i = 0; i <= 120; i++) { const v = lo + (hi - lo) * i / 120; d += (i ? "L" : "M") + sx(v).toFixed(1) + "," + sy(slice(v)).toFixed(1); }
-    h += `<path d="${d}" fill="none" stroke="${soft}" stroke-width="2"/>`;
-    // the dots: every step so far (thinned after the first 60 so long runs stay light), on the fixed axes
-    const dots = []; for (let i = 0; i <= Math.min(n, path.length - 1); i++) if (i <= 60 || i % 10 === 0 || i === n) { const p = path[i]; if (p[k] >= lo && p[k] <= hi) dots.push([p[k], mse(p)]); }
-    if (dots.length > 1) { let pl = ""; dots.forEach((q, i) => (pl += (i ? "L" : "M") + sx(q[0]).toFixed(1) + "," + sy(q[1]).toFixed(1))); h += `<path d="${pl}" fill="none" stroke="${mark}" stroke-width="1" stroke-dasharray="3 3"/>`; }
-    dots.forEach((q, i) => (h += `<circle cx="${sx(q[0]).toFixed(1)}" cy="${sy(q[1]).toFixed(1)}" r="${i === dots.length - 1 ? 5 : 3}" fill="${mark}"/>`));
-    if (Math.abs(cur[k]) < 60 && cur[k] >= lo && cur[k] <= hi) {
-      const span = (hi - lo) * 0.16, L0 = mse(cur);
-      h += `<line x1="${sx(cur[k] - span)}" y1="${sy(L0 - gk * span)}" x2="${sx(cur[k] + span)}" y2="${sy(L0 + gk * span)}" stroke="${ink}" stroke-width="1.5" stroke-dasharray="6 4"/>`;
-    }
-    if (Math.abs(cur[k]) < 60) h += `<text x="${W - P.r}" y="${P.t + 12}" text-anchor="end">slope ${f(gk)}</text>`;
-    sv.innerHTML = h;
+    const P = { l: 46, r: 10, t: 10, b: 24 }, { lo, hi, top, curve } = A;
+    const sx = v => P.l + (v - lo) / (hi - lo) * (W - P.l - P.r), sy = v => P.t + (1 - v / top) * (H - P.t - P.b);
+    const ink = col("--ink"), mark = col("--mark"), soft = col("--ink-soft"), paper = col("--paper"), id = "st-clip-" + k;
+    let h = `<defs><clipPath id="${id}"><rect x="${P.l}" y="${P.t}" width="${W - P.l - P.r}" height="${H - P.t - P.b}"/></clipPath></defs>` + frame(W, H, P, ink);
+    [top, top / 2, 0].forEach(v => (h += `<text x="${P.l - 6}" y="${sy(v) + 4}" text-anchor="end">${tf(v)}</text>`));
+    [lo, (lo + hi) / 2, hi].forEach((v, i) => (h += `<text x="${sx(v)}" y="${H - 6}" text-anchor="${["start", "middle", "end"][i]}">${tf(v)}</text>`));
+    let d = ""; for (let i = 0; i <= 160; i++) { const v = lo + (hi - lo) * i / 160; d += (i ? "L" : "M") + sx(v).toFixed(1) + "," + sy(curve(v)).toFixed(1); }
+    h += `<path d="${d}" fill="none" stroke="${soft}" stroke-width="2" clip-path="url(#${id})"/>`;
+    const pts = []; AX.idx.filter(i => i <= n).forEach(i => { const v = path[i][k]; if (v >= lo && v <= hi) pts.push([sx(v), sy(curve(v))]); });
+    const cur = path[Math.min(n, AX.last)][k];
+    const now = root.querySelector('[data-now="' + k + '"]'); if (now) now.textContent = Math.abs(cur) < 60 ? "now " + f(cur) : "off the chart";
+    sv.innerHTML = h + dotsHTML(pts, true, mark, paper, ink);
   }
   function drawCharts() {
     if (!AX) return;
-    const n = running || shown > 0 ? Math.min(shown, path.length - 1) : 0;
+    const n = Math.min(shown, AX.last);
     stepChart($('[data-c="0"]'), AX.ms, AX.mseR, n);
     stepChart($('[data-c="1"]'), AX.me, AX.errR, n);
     [0, 1, 2].forEach(k => paramChart($('[data-p0="' + k + '"]'), k, AX.param[k], n));
     chnote.textContent = "Step " + n + ": MSE " + f(AX.ms[n]) + ", average error " + f(AX.me[n]) + ". " +
-      "In the bottom row, the curve is the loss as you slide just that one weight, with the other two held at their current values; the dashed line is its slope (that weight’s part of the gradient), and the dots are the steps taken so far." +
-      (nStud > 1 ? " Earlier dots can sit off the curve: the other two weights have moved since, so the curve itself has shifted." : "") +
-      (nStud === 4 && n === path.length - 1 && !blown ? " The average error has reached 0, yet the MSE is still 0.69: errors of opposite sign cancel in the average, squares do not." : "");
+      "The top row is the actual loss and average error at each step. In the bottom row, each curve is the loss as you slide just that one weight, with the other two at the values where gradient descent ends, so the curve stays put; the dots mark that weight’s value at each step." +
+      (nStud === 4 && n === AX.last && !blown ? " The average error has reached 0, yet the MSE is still 0.69: errors of opposite sign cancel in the average, squares do not." : "");
   }
   function draw() { draw3d(); drawCharts(); }
 
@@ -300,9 +302,11 @@
   $(".st-run").addEventListener("click", () => {
     cancelAnimationFrame(anim); shown = 0; running = true;
     if (reduce) { shown = path.length - 1; draw(); finish(); return; }
-    let last = 0;
+    // play the steps that get a dot at an even pace, about 4 s in all
+    const idx = AX.idx, every = Math.max(45, 4000 / idx.length);
+    let last = 0, j = 0;
     const tick = t => {
-      if (t - last > 70) { shown += Math.max(1, Math.floor(shown * 0.12)); last = t; if (shown > path.length - 1) shown = path.length - 1; draw(); }
+      if (t - last > every) { j = Math.min(idx.length - 1, j + 1); shown = idx[j]; last = t; draw(); }
       if (shown < path.length - 1) anim = requestAnimationFrame(tick); else { draw(); finish(); }
     };
     anim = requestAnimationFrame(tick);
