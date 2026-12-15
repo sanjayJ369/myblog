@@ -1,0 +1,156 @@
+{{- /* Interactive loss curve for the neural-networks post: L = (2w1 - 9)^2.
+       Drag or slide w1, see the slope (tangent), take a learning-rate step or jump by the whole slope
+       to see the overshoot. Usage: {{< loss-curve >}} */ -}}
+<style>
+  .lc { margin: 2rem 8px 2rem 0; }
+  .lc-body { padding: 14px 16px 12px; display: grid; gap: 12px; font-family: var(--f-label); font-size: 17px; color: var(--ink); }
+  .lc-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  .lc-seg { display: inline-flex; border: 1.5px solid var(--ink); }
+  .lc button { font: inherit; color: var(--ink); background: var(--paper); border: 0; padding: 3px 12px; cursor: pointer; letter-spacing: .03em; }
+  .lc-seg button + button { border-left: 1.5px solid var(--ink); }
+  .lc-seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .lc-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lc-acts button { border: 1.5px solid var(--ink); border-radius: 4px; }
+  .lc-acts button:hover, .lc-seg button:hover { background: var(--ink); color: var(--paper); }
+  .lc-acts .lc-jump { border-style: dashed; color: var(--mark); }
+  .lc-plot { position: relative; overflow-x: auto; }
+  .lc-plot svg { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; }
+  .lc-plot text { font-family: var(--f-label); font-size: 15px; fill: var(--ink-soft); }
+  .lc-axis { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+  .lc-grid { stroke: var(--rule); stroke-width: 1; stroke-dasharray: 1 4; fill: none; }
+  .lc-curve { stroke: var(--mark); stroke-width: 2.5; fill: none; }
+  .lc-tan { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
+  .lc-pt { fill: var(--mark); }
+  .lc-ref { fill: var(--paper); stroke: var(--ink-soft); stroke-width: 1.5; }
+  .lc-cur { fill: var(--paper); stroke: var(--ink); stroke-width: 2.5; }
+  .lc-step { stroke: var(--ink-soft); stroke-width: 1.5; fill: none; }
+  .lc-drop { stroke: var(--ink-soft); stroke-width: 1; stroke-dasharray: 2 3; fill: none; }
+  .lc-slider { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+  .lc-slider input { width: 100%; accent-color: var(--mark); }
+  .lc-read { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); font-variant-numeric: tabular-nums; }
+  .lc-read div { padding: 6px 8px; display: grid; gap: 0; }
+  .lc-read div + div { border-left: 1px dotted var(--rule); }
+  .lc-read small { font-size: 15px; color: var(--ink-soft); letter-spacing: .04em; }
+  .lc-read b { font-weight: 400; font-size: 22px; line-height: 1.1; }
+  .lc-read .neg { color: var(--mark); }
+  .lc figcaption { font-family: var(--f-label); font-size: 15.5px; color: var(--ink-soft); margin-top: .5rem; }
+  .lc-note { font-family: var(--f-body); font-size: 16px; line-height: 1.45; color: var(--ink-soft); min-height: 2.9em; margin: 0; }
+  @media (max-width: 560px) { .lc-read { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lc-read div:nth-child(3) { border-left: 0; } .lc-read div:nth-child(n+3) { border-top: 1px dotted var(--rule); } }
+</style>
+<figure class="lc">
+  <div class="win">
+    <div class="winbar" aria-hidden="true"><i></i><span>loss-curve</span></div>
+    <div class="lc-body" id="lc">
+      <div class="lc-top">
+        <div class="lc-seg" role="group" aria-label="Zoom">
+          <button type="button" data-view="close" aria-pressed="true">close up</button>
+          <button type="button" data-view="full" aria-pressed="false">w₁ 0 – 20</button>
+        </div>
+        <div class="lc-acts">
+          <button type="button" data-act="reset">w₁ = 3</button>
+          <button type="button" data-act="step">step: w₁ − 0.1 × slope</button>
+          <button type="button" data-act="jump" class="lc-jump">jump: w₁ − slope</button>
+        </div>
+      </div>
+      <div class="lc-plot"><svg viewBox="0 0 640 320" role="img" aria-label="Loss L = (2w₁ − 9)² against w₁, with the slope at the chosen w₁"></svg></div>
+      <label class="lc-slider"><span>w₁</span><input type="range" id="lc-w" min="0" max="20" step="0.05" value="3" aria-label="Weight w₁"><span id="lc-wv">3.00</span></label>
+      <div class="lc-read" aria-live="polite">
+        <div><small>w₁</small><b data-k="w">3</b></div>
+        <div><small>z = 2w₁ + 3</small><b data-k="z">9</b></div>
+        <div><small>loss (z − 12)²</small><b data-k="L">9</b></div>
+        <div><small>slope 8w₁ − 36</small><b data-k="s">−12</b></div>
+      </div>
+      <p class="lc-note" id="lc-note">Drag on the curve or use the slider. The dashed line is the slope at w₁.</p>
+    </div>
+  </div>
+  <figcaption>Loss against w₁, with w₂ = 2 and b = 1 held fixed. Try the jump from w₁ = 3 to see the overshoot to w₁ = 15.</figcaption>
+</figure>
+<script>
+(function () {
+  const root = document.getElementById("lc");
+  if (!root) return;
+  const svg = root.querySelector("svg"), NS = "http://www.w3.org/2000/svg";
+  const slider = root.querySelector("#lc-w"), wv = root.querySelector("#lc-wv"), note = root.querySelector("#lc-note");
+  const out = k => root.querySelector('[data-k="' + k + '"]');
+  let W = 640; const H = 320, P = { l: 56, r: 20, t: 18, b: 42 };
+  const VIEWS = {
+    close: { w0: 2, w1: 7.5, L1: 30, wt: [2, 3, 4, 4.5, 5, 6, 7], Lt: [0, 5, 10, 15, 20, 25, 30] },
+    full:  { w0: 0, w1: 20, L1: 1000, wt: [0, 3, 4.5, 6, 10, 15, 20], Lt: [0, 200, 400, 600, 800, 1000] },
+  };
+  const loss = w => (2 * w - 9) ** 2, slope = w => 8 * w - 36, z = w => 2 * w + 3;
+  let view = "close", w = 3, trail = [];
+
+  const fmt = v => { const d = Math.abs(v) < 1 ? 4 : 2, r = Math.round(v * 10 ** d) / 10 ** d; return (r < 0 ? "−" : "") + Math.abs(r).toLocaleString("en-US", { maximumFractionDigits: d }); };
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
+
+  function draw() {
+    W = svg.parentNode.clientWidth && svg.parentNode.clientWidth < 520 ? 400 : 640;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    const v = VIEWS[view];
+    const sx = x => P.l + (x - v.w0) / (v.w1 - v.w0) * (W - P.l - P.r);
+    const sy = L => H - P.b - L / v.L1 * (H - P.t - P.b);
+    svg.textContent = "";
+    const clip = el("clipPath", { id: "lc-clip" }, el("defs", {}));
+    el("rect", { x: P.l, y: P.t, width: W - P.l - P.r, height: H - P.t - P.b }, clip);
+    v.Lt.forEach(L => { el("line", { x1: P.l, x2: W - P.r, y1: sy(L), y2: sy(L), class: "lc-grid" }); el("text", { x: P.l - 8, y: sy(L) + 5, "text-anchor": "end" }).textContent = L; });
+    v.wt.forEach(x => { el("line", { x1: sx(x), x2: sx(x), y1: H - P.b, y2: H - P.b + 5, class: "lc-axis" }); el("text", { x: sx(x), y: H - P.b + 21, "text-anchor": "middle" }).textContent = x; });
+    el("path", { d: `M${P.l},${P.t} V${H - P.b} H${W - P.r}`, class: "lc-axis" });
+    el("text", { x: W - P.r, y: H - 4, "text-anchor": "end" }).textContent = "weight w₁";
+    el("text", { x: P.l + 6, y: P.t + 12 }).textContent = "loss";
+    const g = el("g", { "clip-path": "url(#lc-clip)" });
+    let d = "";
+    for (let i = 0; i <= 400; i++) { const x = v.w0 + (v.w1 - v.w0) * i / 400; d += (i ? "L" : "M") + sx(x).toFixed(1) + "," + sy(loss(x)).toFixed(1); }
+    el("path", { d, class: "lc-curve" }, g);
+    [3, 4, 4.5, 5, 6].forEach(x => el("circle", { cx: sx(x), cy: sy(loss(x)), r: 4, class: "lc-ref" }, g));
+    trail.forEach(([a, b]) => {
+      el("path", { d: `M${sx(a)},${sy(loss(a))} Q${(sx(a) + sx(b)) / 2},${Math.min(sy(loss(a)), sy(loss(b))) - 30} ${sx(b)},${sy(loss(b))}`, class: "lc-step" }, g);
+      el("circle", { cx: sx(a), cy: sy(loss(a)), r: 3, class: "lc-pt" }, g);
+    });
+    const span = (v.w1 - v.w0) * 0.14, s = slope(w), L = loss(w);
+    el("line", { x1: sx(w - span), y1: sy(L - s * span), x2: sx(w + span), y2: sy(L + s * span), class: "lc-tan" }, g);
+    el("line", { x1: sx(w), y1: sy(L), x2: sx(w), y2: H - P.b, class: "lc-drop" }, g);
+    el("circle", { cx: sx(w), cy: sy(L), r: 6.5, class: "lc-cur" }, g);
+    draw.inv = px => v.w0 + (px - P.l) / (W - P.l - P.r) * (v.w1 - v.w0);
+
+    slider.value = w; wv.textContent = w.toFixed(2);
+    out("w").textContent = fmt(w); out("z").textContent = fmt(z(w)); out("L").textContent = fmt(L);
+    const so = out("s"); so.textContent = fmt(s); so.className = s < 0 ? "neg" : "";
+  }
+  function fits(x) { const v = VIEWS.close; return x >= v.w0 && x <= v.w1 && loss(x) <= v.L1; }
+  function setView(n) { view = n; root.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === n))); }
+  function describe() {
+    const s = slope(w);
+    if (Math.abs(s) < 0.05) return "Slope is 0: we are at the bottom of the curve, the minimum. Loss is " + fmt(loss(w)) + ".";
+    return "Slope is " + fmt(s) + (s < 0 ? ": increasing w₁ lowers the loss." : ": increasing w₁ raises the loss, so we should decrease it.") +
+      " A tiny nudge of 0.01 changes the loss by about " + fmt(Math.abs(s) * 0.01) + ".";
+  }
+  function moveTo(nw, msg) {
+    nw = Math.max(0, Math.min(20, nw));
+    if (view === "close" && !fits(nw)) setView("full");
+    w = nw; draw(); note.textContent = msg || describe();
+  }
+  root.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.view) { setView(b.dataset.view); draw(); return; }
+    const from = w, s = slope(w);
+    if (b.dataset.act === "reset") { trail = []; setView("close"); moveTo(3); }
+    if (b.dataset.act === "step") {
+      const to = w - 0.1 * s; trail.push([from, to]);
+      moveTo(to, "Stepped " + fmt(from) + " → " + fmt(Math.max(0, Math.min(20, to))) + " (0.1 × slope of " + fmt(s) + "). Loss " + fmt(loss(from)) + " → " + fmt(loss(Math.max(0, Math.min(20, to)))) + ".");
+    }
+    if (b.dataset.act === "jump") {
+      const to = Math.max(0, Math.min(20, w - s)); trail.push([from, to]);
+      const worse = loss(to) > loss(from);
+      moveTo(to, "Jumped " + fmt(from) + " → " + fmt(to) + " using the whole slope. Loss " + fmt(loss(from)) + " → " + fmt(loss(to)) + (worse ? ": we overshot the minimum at 4.5 and made it worse." : "."));
+    }
+  });
+  slider.addEventListener("input", () => { trail = []; moveTo(parseFloat(slider.value)); });
+  let dragging = false;
+  function fromPointer(e) { const r = svg.getBoundingClientRect(); trail = []; moveTo(draw.inv((e.clientX - r.left) / r.width * W)); }
+  svg.addEventListener("pointerdown", e => { dragging = true; svg.setPointerCapture(e.pointerId); fromPointer(e); });
+  svg.addEventListener("pointermove", e => { if (dragging) fromPointer(e); });
+  svg.addEventListener("pointerup", () => { dragging = false; });
+  addEventListener("resize", draw);
+  draw();
+})();
+</script>

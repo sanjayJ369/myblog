@@ -1,0 +1,194 @@
+{{- /* Interactive 3D view for the neural-networks post: the zero-loss plane 2w1 + w2 + b = 12 and the
+       straight-line gradient descent path from a chosen start. Drag (or arrow keys) to rotate.
+       Usage: {{< descent-3d >}} */ -}}
+<style>
+  .d3 { margin: 2rem 8px 2rem 0; }
+  .d3-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+  .d3-fig { position: relative; min-height: 400px; border-right: 2px solid var(--ink); }
+  .d3-fig canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  .d3-fig canvas:active { cursor: grabbing; }
+  .d3-hint { position: absolute; left: 10px; bottom: 6px; font-family: var(--f-label); font-size: 15px; color: var(--ink-faint); pointer-events: none; }
+  .d3-side { padding: 14px 16px; display: grid; gap: 12px; align-content: start; font-family: var(--f-label); font-size: 17px; color: var(--ink); }
+  .d3-side small { font-size: 15px; color: var(--ink-soft); letter-spacing: .04em; }
+  .d3-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+  .d3 button { font: inherit; color: var(--ink); background: var(--paper); border: 1.5px solid var(--ink); border-radius: 4px; padding: 3px 10px; cursor: pointer; letter-spacing: .03em; }
+  .d3 button:hover, .d3 button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .d3 .d3-run { border-style: dashed; color: var(--mark); }
+  .d3 .d3-run:hover { color: var(--paper); }
+  .d3-sl { display: grid; grid-template-columns: 2em minmax(0, 1fr) 2.2em; align-items: center; gap: 8px; }
+  .d3-sl input { width: 100%; accent-color: var(--mark); }
+  .d3-read { display: grid; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); font-variant-numeric: tabular-nums; }
+  .d3-read div { padding: 4px 6px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; }
+  .d3-read div + div { border-top: 1px dotted var(--rule); }
+  .d3-read b { font-weight: 400; font-size: 20px; line-height: 1.2; white-space: nowrap; }
+  .d3-note { font-family: var(--f-body); font-size: 16px; line-height: 1.45; color: var(--ink-soft); margin: 0; min-height: 4.4em; }
+  .d3-key { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 15px; color: var(--ink-soft); }
+  .d3-key i { display: inline-block; width: 12px; height: 12px; margin-right: 5px; vertical-align: -1px; border: 1.5px solid var(--ink); }
+  .d3-key .k-plane { background: var(--paper-2); }
+  .d3-key .k-path { background: var(--mark); }
+  .d3-key .k-line { border-style: dashed; border-color: var(--mark); }
+  .d3 figcaption { font-family: var(--f-label); font-size: 15.5px; color: var(--ink-soft); margin-top: .5rem; }
+  @media (max-width: 820px) {
+    .d3-grid { grid-template-columns: minmax(0, 1fr); }
+    .d3-fig { border-right: 0; border-bottom: 2px solid var(--ink); min-height: 340px; }
+  }
+</style>
+<figure class="d3">
+  <div class="win">
+    <div class="winbar" aria-hidden="true"><i></i><span>w₁ · w₂ · b</span></div>
+    <div class="d3-grid" id="d3">
+      <div class="d3-fig">
+        <canvas tabindex="0" aria-label="3D plot of w₁, w₂ and b showing the plane where the loss is 0 and the gradient descent path. Drag or use the arrow keys to rotate."></canvas>
+        <span class="d3-hint">drag or ← → ↑ ↓ to rotate</span>
+      </div>
+      <div class="d3-side">
+        <div><small>start from</small>
+          <div class="d3-presets" role="group" aria-label="Starting point">
+            <button type="button" data-p="3,2,1" aria-pressed="true">(3, 2, 1) our run</button>
+            <button type="button" data-p="0,0,0" aria-pressed="false">(0, 0, 0)</button>
+            <button type="button" data-p="5,5,5" aria-pressed="false">(5, 5, 5)</button>
+            <button type="button" data-p="3,2,4" aria-pressed="false">(3, 2, 4)</button>
+          </div>
+        </div>
+        <label class="d3-sl"><span>w₁</span><input type="range" id="d3-s0" min="0" max="6" step="0.5" value="3"><span id="d3-o0">3</span></label>
+        <label class="d3-sl"><span>w₂</span><input type="range" id="d3-s1" min="0" max="6" step="0.5" value="2"><span id="d3-o1">2</span></label>
+        <label class="d3-sl"><span>b</span><input type="range" id="d3-s2" min="0" max="6" step="0.5" value="1"><span id="d3-o2">1</span></label>
+        <button type="button" class="d3-run">▶ replay gradient descent (η = 0.1)</button>
+        <div class="d3-read" aria-live="polite">
+          <div><small>start</small><b data-k="s">(3, 2, 1)</b></div>
+          <div><small>lands at</small><b data-k="e">–</b></div>
+          <div><small>end − start</small><b data-k="d">–</b></div>
+          <div><small>end − start = k × (2, 1, 1)</small><b data-k="k">–</b></div>
+        </div>
+        <p class="d3-note"></p>
+        <div class="d3-key"><span><i class="k-plane"></i>loss = 0 plane</span><span><i class="k-path"></i>descent path</span><span><i class="k-line"></i>direction (2, 1, 1)</span></div>
+      </div>
+    </div>
+  </div>
+  <figcaption>Every point on the plane predicts exactly 12. Pick a start and see where gradient descent lands.</figcaption>
+</figure>
+<script>
+(function () {
+  const root = document.getElementById("d3");
+  if (!root) return;
+  const cv = root.querySelector("canvas"), fig = cv.parentNode, g = cv.getContext("2d");
+  const note = root.querySelector(".d3-note"), out = k => root.querySelector('[data-k="' + k + '"]');
+  const X = [2, 1, 1], T = 12, LR = 0.1, EPS = 1e-9;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let start = [3, 2, 1], path = [], shown = 0, yaw = 0.1, pitch = 0.5, anim = 0;
+
+  const probe = document.createElement("span"); probe.hidden = true; root.appendChild(probe);
+  const col = n => { probe.style.color = "var(" + n + ")"; return getComputedStyle(probe).color; };
+  const pred = p => X[0] * p[0] + X[1] * p[1] + X[2] * p[2];
+  const f = v => { const r = Math.round(v * 100) / 100; return String(Object.is(r, -0) ? 0 : r).replace("-", "−"); };
+  const vec = p => "(" + p.map(f).join(", ") + ")";
+
+  function descend(s) {
+    const pts = [s.slice()]; let p = s.slice();
+    for (let i = 0; i < 40; i++) {
+      const d = 2 * (pred(p) - T);
+      if (Math.abs(d) < 1e-6) break;
+      p = p.map((v, k) => v - LR * d * X[k]); pts.push(p.slice());
+    }
+    return pts;
+  }
+  function proj(p, W, H) {
+    const x = p[0] - 3, y = p[2] - 3, z = p[1] - 3;
+    const cx = Math.cos(yaw) * x - Math.sin(yaw) * z, cz = Math.sin(yaw) * x + Math.cos(yaw) * z;
+    const cy = Math.cos(pitch) * y - Math.sin(pitch) * cz, s = Math.min(W, H) / 11.5;
+    return [W / 2 + cx * s, H / 2 - cy * s + H * 0.03];
+  }
+  // the part of the plane 2w1 + w2 + b = 12 inside the 0..6 box, as an ordered polygon
+  const POLY = (function () {
+    const pts = [], c = [0, 6], add = p => { if (p.every(v => v >= -EPS && v <= 6 + EPS) && !pts.some(q => q.every((v, i) => Math.abs(v - p[i]) < 1e-6))) pts.push(p); };
+    for (const a of c) for (const b of c) { add([(T - a - b) / 2, a, b]); add([a, T - 2 * a - b, b]); add([a, b, T - 2 * a - b]); }
+    const m = pts.reduce((s, p) => s.map((v, i) => v + p[i] / pts.length), [0, 0, 0]);
+    const e1 = [1, -2, 0], e2 = [1, 2, -4], ang = p => { const d = p.map((v, i) => v - m[i]); return Math.atan2(d[0] * e2[0] + d[1] * e2[1] + d[2] * e2[2], d[0] * e1[0] + d[1] * e1[1] + d[2] * e1[2]); };
+    return pts.sort((p, q) => ang(p) - ang(q));
+  })();
+
+  function line(a, b, W, H, c, w, dash) { const A = proj(a, W, H), B = proj(b, W, H); g.beginPath(); g.setLineDash(dash || []); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.strokeStyle = c; g.lineWidth = w; g.stroke(); g.setLineDash([]); }
+  function dot(p, W, H, r, fill, stroke) { const A = proj(p, W, H); g.beginPath(); g.arc(A[0], A[1], r, 0, 7); g.fillStyle = fill; g.fill(); if (stroke) { g.strokeStyle = stroke; g.lineWidth = 2; g.stroke(); } }
+  function text(s, p, W, H, c, dx, dy, align) { const A = proj(p, W, H); g.fillStyle = c; g.textAlign = align || "left"; g.fillText(s, A[0] + (dx || 0), A[1] + (dy || 0)); }
+  function arrow(a, b, W, H, c) {
+    line(a, b, W, H, c, 1.5, [6, 4]);
+    const A = proj(a, W, H), B = proj(b, W, H), t = Math.atan2(B[1] - A[1], B[0] - A[0]);
+    g.beginPath(); g.moveTo(B[0], B[1]); g.lineTo(B[0] - 9 * Math.cos(t - 0.4), B[1] - 9 * Math.sin(t - 0.4)); g.lineTo(B[0] - 9 * Math.cos(t + 0.4), B[1] - 9 * Math.sin(t + 0.4)); g.closePath(); g.fillStyle = c; g.fill();
+  }
+
+  function draw() {
+    const r = fig.getBoundingClientRect(), dpr = devicePixelRatio || 1, W = r.width, H = r.height;
+    if (!W || !H) return;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const ink = col("--ink"), soft = col("--ink-soft"), faint = col("--ink-faint"), rule = col("--rule"), mark = col("--mark"), paper = col("--paper"), paper2 = col("--paper-2");
+    g.font = "16px VT323, ui-monospace, monospace";
+    // box and axes
+    const C = [[0,0,0],[6,0,0],[0,6,0],[0,0,6],[6,6,0],[6,0,6],[0,6,6],[6,6,6]];
+    [[0,1],[0,2],[0,3],[1,4],[1,5],[2,4],[2,6],[3,5],[3,6],[4,7],[5,7],[6,7]].forEach(([a, b]) => line(C[a], C[b], W, H, rule, 1, [2, 4]));
+    line([0,0,0], [6.7,0,0], W, H, ink, 1.5); line([0,0,0], [0,6.7,0], W, H, ink, 1.5); line([0,0,0], [0,0,6.7], W, H, ink, 1.5);
+    text("w₁", [7.1,0,0], W, H, ink, 0, 5, "center"); text("w₂", [0,7.1,0], W, H, ink, 0, 5, "center"); text("b", [0,0,7.1], W, H, ink, 0, 0, "center");
+    for (let i = 2; i <= 6; i += 2) { text(String(i), [i,0,0], W, H, faint, 0, 15, "center"); text(String(i), [0,i,0], W, H, faint, 0, 15, "center"); text(String(i), [0,0,i], W, H, faint, -8, 5, "right"); }
+    // zero-loss plane with contour lines
+    g.beginPath(); POLY.forEach((p, i) => { const A = proj(p, W, H); i ? g.lineTo(A[0], A[1]) : g.moveTo(A[0], A[1]); }); g.closePath();
+    g.globalAlpha = 0.55; g.fillStyle = paper2; g.fill(); g.globalAlpha = 0.18; g.fillStyle = soft; g.fill(); g.globalAlpha = 1;
+    g.strokeStyle = ink; g.lineWidth = 1.5; g.stroke();
+    for (let a = 1; a <= 5; a++) { const seg = []; for (let v = 0; v <= 6.001; v += 0.05) { const b = T - 2 * a - v; if (b >= -EPS && b <= 6 + EPS) seg.push([a, v, b]); } if (seg.length > 1) line(seg[0], seg[seg.length - 1], W, H, soft, 0.6, [3, 3]); }
+    text("2w₁ + w₂ + b = 12", POLY.reduce((s, p) => s.map((v, i) => v + p[i] / POLY.length), [0,0,0]), W, H, soft, 0, -4, "center");
+    // the straight line through the start along (2, 1, 1), across the whole box
+    const s = start, inBox = p => p.every(v => v >= -EPS && v <= 6 + EPS);
+    let lo = 0, hi = 0; while (inBox(s.map((v, k) => v + X[k] * (lo - 0.05))) && lo > -6) lo -= 0.05; while (inBox(s.map((v, k) => v + X[k] * (hi + 0.05))) && hi < 6) hi += 0.05;
+    if (hi - lo > 0.1) line(s.map((v, k) => v + X[k] * lo), s.map((v, k) => v + X[k] * hi), W, H, mark, 1, [2, 4]);
+    arrow(s, s.map((v, k) => v + X[k] * 0.6), W, H, mark);
+    // another perfect answer, for comparison
+    if (vec(s) !== "(3, 2, 4)") { dot([3,2,4], W, H, 5.5, paper, ink); text("(3, 2, 4)", [3,2,4], W, H, soft, 9, -6); }
+    // the descent path, zigzagging along that line
+    const n = Math.min(shown, path.length - 1);
+    for (let i = 0; i < n; i++) line(path[i], path[i + 1], W, H, mark, 2.5);
+    for (let i = 1; i <= n; i++) dot(path[i], W, H, 3, mark);
+    dot(s, W, H, 6.5, ink); text("start", s, W, H, ink, 10, 17);
+    if (n === path.length - 1 && n > 0) { const e = path[n]; dot(e, W, H, 7, mark, ink); const lbl = "lands " + vec(e), A = proj(e, W, H), fits = A[0] + 11 + g.measureText(lbl).width < W - 6; text(lbl, e, W, H, mark, fits ? 11 : -11, -9, fits ? "left" : "right"); }
+  }
+
+  function finish() {
+    const e = path[path.length - 1], d = e.map((v, i) => v - start[i]), k = d[0] / X[0];
+    out("e").textContent = vec(e); out("d").textContent = vec(d);
+    out("k").textContent = Math.abs(k) < 1e-6 ? "k = 0" : "k = " + f(k);
+    const miss = T - pred(start);
+    note.textContent = Math.abs(miss) < 1e-6
+      ? "This start already predicts 12, so the loss and every slope are 0. Gradient descent stays put."
+      : "The prediction from here is " + f(pred(start)) + ", so it is " + f(Math.abs(miss)) + (miss > 0 ? " short" : " too high") + ". Each unit of (2, 1, 1) changes the prediction by 2·2 + 1·1 + 1·1 = 6, so it needs " + f(miss) + " ÷ 6 = " + f(miss / 6) + " units. The path zigzags (η = 0.1 overshoots a little) but never leaves the dashed line.";
+  }
+  function setStart(p, animate) {
+    start = p.slice(); path = descend(start); cancelAnimationFrame(anim);
+    [0, 1, 2].forEach(i => { root.querySelector("#d3-s" + i).value = p[i]; root.querySelector("#d3-o" + i).textContent = f(p[i]); });
+    out("s").textContent = vec(p);
+    root.querySelectorAll("[data-p]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.p === p.join(","))));
+    if (animate) run(); else { shown = path.length; draw(); finish(); }
+  }
+  function run() {
+    cancelAnimationFrame(anim);
+    if (reduce || path.length < 2) { shown = path.length; draw(); finish(); return; }
+    shown = 0; ["e", "d", "k"].forEach(k => (out(k).textContent = "–")); note.textContent = "Stepping…";
+    let last = 0;
+    const tick = t => { if (t - last > 260) { shown++; last = t; draw(); } if (shown < path.length - 1) anim = requestAnimationFrame(tick); else finish(); };
+    anim = requestAnimationFrame(tick);
+  }
+
+  root.querySelector(".d3-run").addEventListener("click", run);
+  root.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => setStart(b.dataset.p.split(",").map(Number), true)));
+  [0, 1, 2].forEach(i => root.querySelector("#d3-s" + i).addEventListener("input", () => setStart([0, 1, 2].map(j => +root.querySelector("#d3-s" + j).value), false)));
+  let drag = null;
+  cv.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY, yaw, pitch]; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", e => { if (!drag) return; yaw = drag[2] + (e.clientX - drag[0]) * 0.01; pitch = Math.max(-0.2, Math.min(1.3, drag[3] + (e.clientY - drag[1]) * 0.01)); draw(); });
+  cv.addEventListener("pointerup", () => (drag = null));
+  cv.addEventListener("keydown", e => {
+    const k = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, -0.08], ArrowDown: [0, 0.08] }[e.key];
+    if (!k) return; e.preventDefault(); yaw += k[0]; pitch = Math.max(-0.2, Math.min(1.3, pitch + k[1])); draw();
+  });
+  new ResizeObserver(draw).observe(fig);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  if (document.fonts) document.fonts.ready.then(draw);
+  setStart([3, 2, 1], false);
+})();
+</script>
