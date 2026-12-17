@@ -216,7 +216,11 @@ $$
 $$
 
 $$
-dw = 2 \times [-36, -28] / 4 = [-18, -14] \qquad db = 2 \times \text{mean}([-3, -3, -3, -5]) = -7
+dw = 2 \times [-36, -28] / 4 = [-18, -14]
+$$
+
+$$
+db = 2 \times \text{mean}([-3, -3, -3, -5]) = -7
 $$
 
 These are the first-step values the program uses: $w_1 = 3 + 0.05 \times 18 = 3.9$, $w_2 = 2 + 0.05 \times 14 = 2.7$ and $b = 1 + 0.05 \times 7 = 1.35$, which is the first line of the output.
