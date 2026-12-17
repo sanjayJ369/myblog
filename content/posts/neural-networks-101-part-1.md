@@ -2,8 +2,6 @@
 title: "Neural Networks 101: One Neuron (Part 1)"
 date: 2026-11-29
 draft: false
-build:
-  list: never
 math: true
 mathStyle: sketch
 aliases: ["/posts/neural-networks-single-neuron/"]
