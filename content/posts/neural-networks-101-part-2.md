@@ -6,6 +6,7 @@ build:
   list: never
 math: true
 mathStyle: sketch
+aliases: ["/posts/neural-networks-part-2/"]
 categories:
   - Machine Learning
 tags: ["learn", "machine-learning", "neural-networks"]
