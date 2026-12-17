@@ -5,6 +5,7 @@ draft: false
 build:
   list: never
 math: true
+mathStyle: sketch
 categories:
   - Machine Learning
 tags: ["learn", "machine-learning", "neural-networks"]

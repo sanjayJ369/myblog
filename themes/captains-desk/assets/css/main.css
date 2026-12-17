@@ -221,6 +221,11 @@ table.ledger { width: 100%; border-collapse: collapse; font-variant-numeric: tab
 /* the top heading level of each post is its "section": engraved, numbered with § */
 .prose .sec { font-family: var(--f-display); font-size: 2rem; line-height: 1.1; margin: 2.6rem 0 .7rem; counter-increment: sec; }
 .prose .sec::before { content: "§" counter(sec); font-family: var(--f-label); font-size: 1.05rem; color: var(--mark); margin-right: .6rem; vertical-align: .25em; }
+/* every heading links to itself; a mark-coloured # shows on hover */
+.prose .h-link { color: inherit; text-decoration: none; }
+.prose .h-link:hover, .prose .h-link:focus-visible { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+.prose .h-link::after { content: "#"; font-family: var(--f-label); font-size: .7em; color: var(--mark); margin-left: .4rem; opacity: 0; }
+.prose .h-link:hover::after, .prose .h-link:focus-visible::after { opacity: 1; }
 .prose .lead { font-family: var(--f-display); font-size: 2.2rem; line-height: 1.1; margin: 2.8rem 0 1rem; }
 .prose > .lead:first-child { margin-top: 0; }
 .prose .sub { font-family: var(--f-display-sc); font-size: 1.3rem; letter-spacing: .04em; margin: 2rem 0 .5rem; }

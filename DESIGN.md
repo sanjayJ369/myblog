@@ -76,7 +76,7 @@ Modelled on the Cloudflare blog:
 Posts may write sections as `#`, `##` or `###`. The section level is the shallowest heading level used more than
 once; the heading render hook turns it into an `<h2 class="sec">`, numbered `§1, §2…` by a CSS counter, and deeper
 levels shift down with it. A lone heading above that level (a `# Title` over `###` sections) becomes an unnumbered
-lead. The "On this page" rail lists the section headings when there are at least two.
+lead. Every heading's text links to its own anchor (a `#` in `--mark` shows on hover). The "On this page" rail lists the section headings when there are at least two.
 
 ## Structure and components
 
