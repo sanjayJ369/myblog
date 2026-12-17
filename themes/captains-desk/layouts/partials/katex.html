@@ -2,3 +2,15 @@
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous"
   onload="renderMathInElement(document.querySelector('.prose') || document.body, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }] });"></script>
+{{- /* mathStyle: sketch in front matter draws the maths in a handwritten font, in pen-drawn boxes */}}
+{{- if eq .Params.mathStyle "sketch" }}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&display=swap">
+<style>
+  .prose .katex { font-family: "Kalam", cursive; font-size: 1.22em; }
+  .prose .katex :is(.mathnormal, .mathit, .mathrm, .mathbf, .boldsymbol, .textrm, .mainrm, .mord, .mbin, .mrel, .mopen, .mclose, .mpunct, .minner) { font-family: "Kalam", cursive; font-style: normal; }
+  .prose .katex .frac-line { border-bottom-width: 1.6px !important; }
+  .prose .katex-display { border: 2px solid var(--ink); border-radius: 255px 14px 225px 14px / 14px 225px 14px 255px; background: transparent; padding: 1rem 1.2rem; transform: rotate(-.4deg); }
+  .prose .katex-display:nth-of-type(even) { transform: rotate(.35deg); }
+  .prose .katex-display > .katex { font-size: 1.4em; }
+</style>
+{{- end }}

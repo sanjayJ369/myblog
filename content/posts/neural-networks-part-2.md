@@ -10,7 +10,7 @@ categories:
 tags: ["learn", "machine-learning", "neural-networks"]
 ---
 
-In the [previous post](/posts/neural-networks-single-neuron/) we saw how the weights of a single neuron are modified based on a single student example. Now, with several students, we need to find the loss for the whole dataset.
+In the [previous post](/posts/neural-networks-101-part-1/) we saw how the weights of a single neuron are modified based on a single student example. Now, with several students, we need to find the loss for the whole dataset.
 
 ### Loss for the Whole Dataset
 

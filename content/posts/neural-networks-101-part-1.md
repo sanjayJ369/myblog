@@ -5,6 +5,8 @@ draft: false
 build:
   list: never
 math: true
+mathStyle: sketch
+aliases: ["/posts/neural-networks-single-neuron/"]
 categories:
   - Machine Learning
 tags: ["learn", "machine-learning", "neural-networks"]
